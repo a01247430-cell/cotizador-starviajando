@@ -89,7 +89,7 @@ table.sh{border-collapse:collapse;font-size:14px;background:var(--field)}
 .leg .mid b{color:#1a1d2e}
 @media(max-width:600px){.leg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.leg .day{grid-column:1/-1}.leg .mid{grid-column:1/-1;order:3}}
 ul.inc{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:#33374d}
-ul.inc li::before{content:"✓ ";color:#0f9fe0;font-weight:700}
+ul.inc li::before{content:"✓ ";color:#0f9fe0;font-weight:700}ul.inc li.no::before{content:"✕ ";color:#b0b4c6}ul.inc li.no{color:#6b7088}.leg .fn{display:block;font-size:12px;color:#6b7088}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .opt{border:1px solid #dfe2f0;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid;page-break-inside:avoid}
 .opt .oh{background:#2121a6;color:#fff;padding:12px 16px}
@@ -272,7 +272,7 @@ function norm(j){
  j=j&&typeof j==='object'?j:{};
  const v=j.vuelo&&typeof j.vuelo==='object'?j.vuelo:null;
  return{cliente:S(j.cliente),origen:S(j.origen),destino:S(j.destino),salida:S(j.salida),regreso:S(j.regreso),adultos:N(j.adultos),menores:N(j.menores),edadesMenores:S(j.edadesMenores),
-  vuelo:v&&Array.isArray(v.tramos)&&v.tramos.length?{aerolinea:S(v.aerolinea),tarifa:S(v.tarifa),incluye:L(v.incluye),precio:N(v.precio),moneda:S(v.moneda)||'MXN',tramos:v.tramos.map(t=>({tipo:S(t.tipo),fecha:S(t.fecha),sale:S(t.sale),llega:S(t.llega),de:S(t.de),deCiudad:S(t.deCiudad),a:S(t.a),aCiudad:S(t.aCiudad),escalas:S(t.escalas),duracion:S(t.duracion)}))}:null,
+  vuelo:v&&Array.isArray(v.tramos)&&v.tramos.length?{aerolinea:S(v.aerolinea),tarifa:S(v.tarifa),incluye:L(v.incluye),precio:N(v.precio),moneda:S(v.moneda)||'MXN',tramos:v.tramos.map(t=>({tipo:S(t.tipo),fecha:S(t.fecha),sale:S(t.sale),llega:S(t.llega),de:S(t.de),deCiudad:S(t.deCiudad),a:S(t.a),aCiudad:S(t.aCiudad),escalas:S(t.escalas),duracion:S(t.duracion),num:S(t.num)}))}:null,
   opciones:(Array.isArray(j.opciones)?j.opciones:[]).map((o,i)=>({nombre:S(o.nombre)||'Opción '+(i+1),hotel:S(o.hotel),zona:S(o.zona),habitacion:S(o.habitacion),plan:S(o.plan),entrada:S(o.entrada),salida:S(o.salida),noches:N(o.noches),habitaciones:N(o.habitaciones),ocupacion:S(o.ocupacion),incluye:L(o.incluye),precio:N(o.precio),moneda:S(o.moneda)||'MXN',apartado:N(o.apartado),apartadoDetalle:S(o.apartadoDetalle),liquidarAntes:S(o.liquidarAntes),planesPago:L(o.planesPago).map(x=>fmtPay(x,S(o.entrada)||S(j.salida))),notas:S(o.notas)})),
   pagosGenerales:L(j.pagosGenerales).map(x=>fmtPay(x,S(j.salida))),incluye:L(j.incluye),notas:L(j.notas)};
 }
@@ -290,12 +290,12 @@ function render(){
  <div class="hero"><div><p>${Q.cliente?'Preparada para '+E('cliente',Q.cliente,'b'):'Propuesta de viaje'}</p><h2>${E('destino',Q.destino||'Tu próximo viaje')}</h2>${Q.origen?'<p>Saliendo de '+E('origen',Q.origen)+'</p>':''}</div>
  <div class="chips">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div></div>`;
  if(Q.vuelo){const v=Q.vuelo;
-  h+=`<div class="sec"><h4>${ico('plane')}Vuelo redondo${v.aerolinea?' · '+E('vuelo.aerolinea',v.aerolinea):''}${v.tarifa?' · Tarifa '+E('vuelo.tarifa',v.tarifa):''}</h4>`+
-  v.tramos.map((t,i)=>{const k='vuelo.tramos.'+i+'.';return `<div class="leg"><div class="day">${E(k+'tipo',t.tipo||'Vuelo')}<b>${esc(fdw(t.fecha))}</b></div>
+  h+=`<div class="sec"><h4>${ico('plane')}${v.tramos.length>1?'Vuelo redondo':'Vuelo sencillo'}${v.aerolinea?' · '+E('vuelo.aerolinea',v.aerolinea):''}${v.tarifa?' · Tarifa '+E('vuelo.tarifa',v.tarifa):''}</h4>`+
+  v.tramos.map((t,i)=>{const k='vuelo.tramos.'+i+'.';return `<div class="leg"><div class="day">${E(k+'tipo',t.tipo||'Vuelo')}<b>${esc(fdw(t.fecha))}</b>${t.num?'<span class="fn">Vuelo '+E(k+'num',t.num)+'</span>':''}</div>
    <div class="pt">${E(k+'sale',t.sale,'b')}<span>${E(k+'de',t.de)}${t.deCiudad?' · '+E(k+'deCiudad',t.deCiudad):''}</span></div>
    <div class="mid">${Eo(k+'duracion',t.duracion,'b')}<div class="line"></div>${Eo(k+'escalas',t.escalas)}</div>
    <div class="pt r">${E(k+'llega',t.llega,'b')}<span>${E(k+'a',t.a)}${t.aCiudad?' · '+E(k+'aCiudad',t.aCiudad):''}</span></div></div>`}).join('')+
-  (v.incluye.length?`<ul class="inc">${v.incluye.map((x,i)=>E('vuelo.incluye.'+i,x,'li')).join('')}</ul>`:'')+
+  (v.incluye.length?`<ul class="inc">${v.incluye.map((x,i)=>E('vuelo.incluye.'+i,x,'li').replace('<li ',/^(no incluye|sin )/i.test(x)?'<li class="no" ':'<li ')).join('')}</ul>`:'')+
   (v.precio!=null?`<div class="vp"><span>Precio del vuelo</span><b>${E('vuelo.precio',money(v.precio,v.moneda))}</b><small>${esc(v.moneda)}</small></div>`:'')+`</div>`;
  }
  if(Q.opciones.length){
@@ -380,8 +380,8 @@ function parseLocal(text,today){
  const cur=s=>/usd|d[oó]lar|us\$/i.test(s)?'USD':/eur|€/i.test(s)?'EUR':'MXN';
  // limpiar
  let L=text.replace(/\[image\]\([^)]*\)/gi,'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/&amp;#x20;|&#x20;|&nbsp;/gi,' ').replace(/\\\s*$/gm,'')
-  .split(/\r?\n/).map(l=>l.replace(/^#+\s*/,'').replace(/\*\*/g,'').replace(/[✓✔]/g,'✓').replace(/\s+/g,' ').trim())
-  .filter(l=>l&&!/^(icon|detalles|duraci[oó]n|elegir otro vuelo|ver detalles|seleccionar|[|•·\-–]+)$/i.test(l));
+  .split(/\r?\n/).map(l=>l.replace(/^#+\s*/,'').replace(/^\s*[*•·]\s+(?=\S)/,'• ').replace(/\*\*/g,'').replace(/[✓✔]/g,'✓').replace(/\s+/g,' ').trim())
+  .filter(l=>l&&!/^(icon|detalles|duraci[oó]n|elegir otro vuelo|ver detalles|seleccionar|[|•·*\-–]+)$/i.test(l));
  {const M=[];for(const l of L){const p=M.length?M[M.length-1]:null;
   if(p!=null&&/^[ap]\.?\s*m\.?$/i.test(l)&&/\d{1,2}:\d{2}$/.test(p)){M[M.length-1]=p+' '+l;continue}
   if(p!=null&&/^(mxn|usd|mx|pesos|dlls?|eur)\.?$/i.test(l)&&/\d$/.test(p)){M[M.length-1]=p+' '+l.toUpperCase();continue}
@@ -390,7 +390,7 @@ function parseLocal(text,today){
  const AIR=(text.match(/viva\s*aerobus|volaris|aerom[eé]xico|american airlines|united|delta|aeromar|magnicharters|copa airlines|avianca|iberia/i)||[''])[0];
  const DAY=/^(lun|mar|mi[eé]|jue|vie|s[aá]b|dom)[a-záé]*\.?,?\s+(\d{1,2})\s+(?:de\s+)?([a-záé]+)\.?,?\s+(?:de\s+)?(\d{4})/i;
  const TIME=/(\d{1,2}:\d{2})\s*([ap])\.?\s*m\.?/i;
- const dayOf=l=>{let m=l.match(DAY);if(m)return isoD(m[4],mesN(m[3]),m[2]);m=l.match(/^(?:[a-záé]+\.?,?\s+)?(\d{1,2})\s+(?:de\s+)?([a-záé]+)\.?,?\s+(?:de\s+)?(\d{4})$/i);if(m&&mesN(m[2]))return isoD(m[3],mesN(m[2]),m[1]);m=l.match(/^(?:[a-záé]+\.?,?\s+)?(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return isoD(m[3],+m[2],m[1]);m=l.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return l;return ''};
+ const dayOf=l=>{let m=l.match(DAY);if(m)return isoD(m[4],mesN(m[3]),m[2]);m=l.match(/^(?:[a-záé]+\.?,?\s+)?(\d{1,2})\s+(?:de\s+)?([a-záé]+)\.?,?\s+(?:de\s+)?(\d{4})$/i);if(m&&mesN(m[2]))return isoD(m[3],mesN(m[2]),m[1]);m=l.match(/^(?:[a-záé]+\.?,?\s+)?(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return isoD(m[3],+m[2],m[1]);m=l.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return l;m=l.match(/^(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)[a-záé]*\.?,?\s+(\d{1,2})\s+(?:de\s+)?([a-záé]+)\.?$/i);if(m&&mesN(m[2])){let y=today.getFullYear();const t=isoD(today.getFullYear(),today.getMonth()+1,today.getDate());if(isoD(y,mesN(m[2]),m[1])<t)y++;return isoD(y,mesN(m[2]),m[1])}return ''};
  const CODE=/\b([A-Z]{3})\b/;
  const RANGE=/(\d{1,2})\s*(?:([a-záé]+)\.?\s*)?(?:-|–|al|a)\s*(\d{1,2})\s+(?:de\s+)?([a-záé]+)\.?,?\s*(?:de\s+)?(\d{4})?/i;
  // inicio de hoteles: primera línea con ✓ o rango de fechas tipo hotel
@@ -398,36 +398,63 @@ function parseLocal(text,today){
  if(hotelStart<0)hotelStart=L.findIndex(l=>RANGE.test(l)&&!DAY.test(l));
  if(hotelStart>=0){let k=hotelStart;if(/^✓/.test(L[k])||RANGE.test(L[k])){k--;if(k>=0&&/,/.test(L[k])&&!/\d/.test(L[k]))k--;}hotelStart=Math.max(0,k)}
  else hotelStart=L.length;
- const F=L.slice(0,hotelStart),H=L.slice(hotelStart);
+ const F=L.slice(0,hotelStart),H=L.slice(hotelStart).map(l=>l.replace(/^•\s*/,''));
  // ---- vuelo
+ const AIRL=/^(viva(\s*aerobus)?|volaris|aerom[eé]xico|american( airlines)?|united|delta|aeromar|magnicharters|copa( airlines)?|avianca|iberia)$/i;
+ const KW=/escala|directo|bajar|duraci|aeropuerto|horarios|equipaje|incluye|tarifa|vuelo|^ida\b|vuelta|regreso|econ[oó]mica|turista|pol[ií]tica|cambios|cancelaci|adulto|menor/i;
+ const isT=l=>TIME.test(l)||/^\d{1,2}:\d{2}(\s*h(rs?)?)?$/i.test(l);
+ let AIRx=AIR;F.forEach(l=>{if(!AIRx&&AIRL.test(l))AIRx=l});
+ const D=F.map((l,i)=>dayOf(l)?i:-1).filter(i=>i>=0);
+ const starts=[];for(let k=0;k<D.length;k++){starts.push(D[k]);while(k+1<D.length&&F.slice(D[k]+1,D[k+1]).filter(isT).length<2&&F.slice(D[k]+1,D[k+1]).filter(isT).length+F.slice(D[k+1]+1,D[k+2]??F.length).filter(isT).length>=2)k++}
+ const first=starts.length?starts[0]:F.length;
+ // ruta "Chihuahua - Mazatlán" y pasajeros del encabezado
+ let ruta=null,hAd=null,hMn=null;const hInc=[],fNotes=[],hNums=[];
+ F.slice(0,first).forEach(l=>{let m;
+  if(!ruta&&!/\d/.test(l)&&(m=l.match(/^([A-Za-zÁ-úñÑ.' ]{3,}?)\s+[-–→>]+\s+([A-Za-zÁ-úñÑ.' ]{3,})$/)))ruta=[m[1].trim(),m[2].trim()];
+  if((m=l.match(/(\d+)\s*adult/i)))hAd=+m[1];if((m=l.match(/(\d+)\s*(menor|niñ|nin)/i)))hMn=+m[1];
+  if((m=l.match(/^vuelo\s+([A-Z0-9]{2}\s?\d{1,4})\b/i)))hNums.push(m[1].toUpperCase().replace(/\s/,''));});
+ // equipaje e incluidos con viñetas (antes o después de los vuelos)
+ const bullets=(arr)=>{const out=[];let lastB=false;arr.forEach(l=>{if(/^•\s*/.test(l)){out.push(l.replace(/^•\s*/,''));lastB=true}else if(lastB&&/\.$/.test(l)&&!/\d{1,2}:\d{2}/.test(l)){out[out.length-1]+='. '+l.replace(/\.$/,'');lastB=true}else lastB=false});return out};
+ hInc.push(...bullets(F.slice(0,first)));
  const city={};
- F.forEach((l,i)=>{const m=l.match(/^(.+?)\s*\(?\b([A-Z]{3})\)?$/);if(m&&!TIME.test(l)&&m[1].length>2)city[m[2]]=m[1].trim();
-  else if(/^[A-Z]{3}$/.test(l)&&i>0&&!/^[A-Z]{3}$/.test(F[i-1])&&!TIME.test(F[i-1])&&!/\d/.test(F[i-1])&&!/escala|directo|bajar/i.test(F[i-1]))city[l]=F[i-1]});
- const dayIdx=F.map((l,i)=>dayOf(l)?i:-1).filter(i=>i>=0);
- const tramos=[];let afterLegs=dayIdx.length?F.length:0;
- dayIdx.forEach((di,n)=>{
-  const end=n+1<dayIdx.length?dayIdx[n+1]:F.length;const seg=F.slice(di+1,end);const dISO=dayOf(F[di]);
-  const times=[],codes=[];let dur='',esc=[],lastUsed=0;
-  seg.forEach((l,i)=>{if(/^tarifa\b/i.test(l)||/\d\s*(MXN|USD|EUR)\b/i.test(l))return;const t=l.match(TIME),t24=!t&&l.match(/^(\d{1,2}:\d{2})(?:\s*h(?:rs?)?)?$/i);if(t){times.push(t[1]+' '+t[2].toUpperCase()+'M');lastUsed=i}else if(t24){times.push(t24[1]);lastUsed=i}
-   const cs=l.match(/\b[A-Z]{3}\b/g);if(cs&&!/\d+h/.test(l)){cs.forEach(c=>{if(!['AM','PM','MXN','USD','EUR','MX'].includes(c))codes.push(c)});lastUsed=Math.max(lastUsed,i)}
-   const du=l.match(/(\d+\s*h(?:rs?)?\s*\d*\s*m?)(?:in)?\b/i);if(du&&/\d+\s*h/i.test(l)&&!TIME.test(l)){dur=du[1].replace(/\s+/g,' ').trim();lastUsed=i}
+ F.forEach((l,i)=>{const m=l.match(/^(.+?)\s*\(?\b([A-Z]{3})\)?$/);if(m&&!TIME.test(l)&&m[1].length>2&&!KW.test(m[1])&&!AIRL.test(m[1]))city[m[2]]=m[1].trim();
+  else if(/^[A-Z]{3}$/.test(l)&&i>0&&!/^[A-Z]{3}$/.test(F[i-1])&&!isT(F[i-1])&&!/\d/.test(F[i-1])&&!KW.test(F[i-1])&&!AIRL.test(F[i-1])&&!/^•/.test(F[i-1])&&!/ - /.test(F[i-1]))city[l]=F[i-1]});
+ F.forEach((l,i)=>{const n=F[i+1];if(/^[A-Z]{3}$/.test(l)&&!city[l]&&n&&!/\d/.test(n)&&!/^[A-Z]{3}$/.test(n)&&!KW.test(n)&&!AIRL.test(n)&&!/^•/.test(n)&&/^[A-ZÁ-Ú]/.test(n)&&n.split(' ').length<=4)city[l]=n});
+ const tramos=[];let afterLegs=starts.length?F.length:0;let cls='';
+ starts.forEach((di,n)=>{
+  const end=n+1<starts.length?starts[n+1]:F.length;const seg=F.slice(di+1,end);const dISO=dayOf(F[di]);
+  const times=[],codes=[];let dur='',esc=[],lastUsed=0,num='';
+  seg.forEach((l,i)=>{if(dayOf(l)||/^tarifa\b/i.test(l)||/\d\s*(MXN|USD|EUR)\b/i.test(l))return;let m;
+   if((m=l.match(/^vuelo\s+([A-Z0-9]{2}\s?\d{1,4})\b/i))){num=m[1].toUpperCase().replace(/\s/,'');return}
+   if(/^(econ[oó]mica|turista|business|ejecutiva|premier|primera clase|clase \w+)$/i.test(l)){cls=cap(l);return}
+   const t=l.match(TIME),t24=!t&&l.match(/^(\d{1,2}:\d{2})(?:\s*h(?:rs?)?)?$/i);if(t){times.push(t[1]+' '+t[2].toUpperCase()+'M');lastUsed=i}else if(t24){times.push(t24[1]);lastUsed=i}
+   const cs=l.match(/\b[A-Z]{3}\b/g);if(cs&&!/\d+h/.test(l)){cs.forEach(c=>{if(!['AM','PM','MXN','USD','EUR','MX','IDA'].includes(c))codes.push(c)});lastUsed=Math.max(lastUsed,i)}
+   const du=l.match(/(\d+\s*h(?:rs?)?\s*\d*\s*m?)(?:in)?\b/i);if(du&&/\d+\s*h/i.test(l)&&!TIME.test(l)){dur=du[1].replace(/\s+/g,' ').trim();lastUsed=Math.max(lastUsed,i)}
    if(/escala|directo|sin bajar|conexi[oó]n|parada/i.test(l)){esc.push(l.replace(/\b[A-Z]{3}\b/g,'').trim());lastUsed=Math.max(lastUsed,i)}});
-  if(n===dayIdx.length-1)afterLegs=di+1+lastUsed+1;
+  if(n===starts.length-1)afterLegs=di+1+lastUsed+1;
   const de=codes[0]||'',a=codes.length>1?codes[codes.length-1]:'',stops=codes.slice(1,-1);
   let e=[...new Set(esc.filter(Boolean))];let txt='';
   if(e.some(x=>/directo/i.test(x))&&!stops.length)txt='Directo';
   else{const main=e.find(x=>/escala|conexi|parada/i.test(x))||(stops.length?'Escala':'');txt=main?main+(stops.length?' en '+stops.join(', '):''):'';const sb=e.find(x=>/sin bajar/i.test(x));if(sb)txt+=(txt?', ':'')+sb.charAt(0).toLowerCase()+sb.slice(1)}
-  tramos.push({tipo:n===0?'Ida':(n===dayIdx.length-1?'Regreso':'Vuelo '+(n+1)),fecha:dISO,sale:times[0]||'',llega:times[times.length-1]||'',de,deCiudad:city[de]||'',a,aCiudad:city[a]||'',escalas:txt,duracion:dur});
+  tramos.push({tipo:'Vuelo '+(n+1),fecha:dISO,sale:times[0]||'',llega:times[times.length-1]||'',de,deCiudad:'',a,aCiudad:'',escalas:txt,duracion:dur,num:num||(n===0&&hNums[0])||hNums[n]||''});
  });
- if(tramos.length===2)tramos[1].tipo='Regreso';else if(tramos.length===1)tramos[0].tipo='Ida';
+ if(ruta&&tramos[0]){if(tramos[0].de&&!city[tramos[0].de])city[tramos[0].de]=ruta[0];if(tramos[0].a&&!city[tramos[0].a])city[tramos[0].a]=ruta[1]}
+ tramos.forEach(t=>{t.deCiudad=city[t.de]||'';t.aCiudad=city[t.a]||''});
+ if(tramos.length===1)tramos[0].tipo='Ida';else if(tramos.length===2){tramos[0].tipo='Ida';tramos[1].tipo='Regreso'}else if(tramos.length){tramos[0].tipo='Ida'}
  let extra=F.slice(afterLegs).filter(l=>!/^[A-Z]{3}$/.test(l));let tarifa='',fare='',vp=null,vm='MXN';
+ {const ex2=[];for(let i=0;i<extra.length;i++){const l=extra[i];
+   if(/^pol[ií]tica de/i.test(l)||/^horarios en/i.test(l))continue;
+   if(/^(cambios?|cancelaci[oó]n(es)?|reembolsos?|devoluci[oó]n)$/i.test(l)&&extra[i+1]){fNotes.push(cap(l)+': '+extra[i+1].charAt(0).toLowerCase()+extra[i+1].slice(1));i++;continue}
+   ex2.push(l)}extra=ex2}
+ const exB=bullets(extra);extra=extra.filter(l=>!/^•/.test(l)&&!exB.some(b=>b.endsWith(l.replace(/\.$/,''))));
  extra=extra.filter(l=>{let m;
   if((m=l.match(/^tarifa\s+([a-záéíóúñ]+)\s*(.*)$/i))){fare=cap(m[1]);if(num(m[2])!=null){vp=num(m[2]);vm=cur(m[2])}return false}
   if(/^(precio|total|desde|vuelo|precio por persona)?:?\s*\$?\s?\d[\d,]*(\.\d+)?\s*(mxn|usd|eur|pesos)?$/i.test(l)&&num(l)>=100){vp=num(l);vm=cur(l);return false}
-  if(/^(viva\s*aerobus|volaris|aerom[eé]xico)$/i.test(l))return false;
+  if(AIRL.test(l))return false;
   return true});
  if(extra.length>1&&/^[A-Za-zÁ-ú]+$/.test(extra[0])){tarifa=extra[0];extra=extra.slice(1)}
- const vuelo=tramos.length?{aerolinea:AIR?cap(AIR):'',tarifa:fare&&tarifa?fare+' + '+tarifa:(tarifa||fare),tramos,incluye:extra,precio:vp,moneda:vm}:null;
+ tarifa=fare&&tarifa?fare+' + '+tarifa:(tarifa||fare);if(!tarifa&&cls)tarifa=cls;
+ const vuelo=tramos.length?{aerolinea:AIRx?(/^viva$/i.test(AIRx)?'Viva Aerobus':cap(AIRx)):'',tarifa,tramos,incluye:[...hInc,...exB,...extra],precio:vp,moneda:vm}:null;
  // ---- hoteles
  const blocks=[];let curB=[];
  H.forEach(l=>{if(/^(opci[oó]n|opcion|alternativa|otra opci[oó]n)\s*\d*\s*:?$/i.test(l)){if(curB.length)blocks.push(curB);curB=[]}else curB.push(l)});
@@ -472,8 +499,8 @@ function parseLocal(text,today){
  const o0=opciones[0]||{};
  const t0=tramos[0],tl=tramos[tramos.length-1];
  const r={cliente:'',origen:t0?(t0.deCiudad||t0.de):'',destino:t0?(t0.aCiudad||t0.a):(o0.zona?o0.zona.split(',')[0]:''),
-  salida:(t0&&t0.fecha)||o0.entrada||'',regreso:(tramos.length>1&&tl.fecha)||o0.salida||'',adultos:o0._ad??null,menores:o0._mn??null,edadesMenores:(o0._ages||[]).join(', '),
-  vuelo,opciones:opciones.map(({_ad,_mn,_ages,...x})=>x),pagosGenerales:general,incluye:[],notas:[]};
+  salida:(t0&&t0.fecha)||o0.entrada||'',regreso:(tramos.length>1&&tl.fecha)||o0.salida||'',adultos:o0._ad??hAd,menores:o0._mn??hMn,edadesMenores:(o0._ages||[]).join(', '),
+  vuelo,opciones:opciones.map(({_ad,_mn,_ages,...x})=>x),pagosGenerales:general,incluye:[],notas:fNotes};
  return r;
 }
 
@@ -641,7 +668,7 @@ $('bCopy').onclick=async()=>{
  o.push(`*${A.name}*`,`Cotización ${meta.folio}`,'');
  if(Q.cliente)o.push(`Hola ${Q.cliente}, te comparto la cotización para tu viaje:`,'');
  o.push(`*${Q.destino}*${Q.salida?' · '+fd(Q.salida)+' – '+fd(Q.regreso):''}`);
- if(Q.vuelo){o.push('','✈️ *Vuelo redondo*'+(Q.vuelo.tarifa?' (tarifa '+Q.vuelo.tarifa+')':''));Q.vuelo.tramos.forEach(t=>o.push(`${t.tipo}: ${fdw(t.fecha)}, ${t.de} ${t.sale} → ${t.a} ${t.llega}${t.escalas?' ('+t.escalas+')':''}`));if(Q.vuelo.incluye.length)o.push('Incluye: '+Q.vuelo.incluye.join(', '));if(Q.vuelo.precio!=null)o.push(`*Precio del vuelo: ${money(Q.vuelo.precio,Q.vuelo.moneda)} ${Q.vuelo.moneda}*`)}
+ if(Q.vuelo){o.push('','✈️ *'+(Q.vuelo.tramos.length>1?'Vuelo redondo':'Vuelo sencillo')+'*'+(Q.vuelo.tarifa?' (tarifa '+Q.vuelo.tarifa+')':''));Q.vuelo.tramos.forEach(t=>o.push(`${t.tipo}${t.num?' ('+t.num+')':''}: ${fdw(t.fecha)}, ${t.de} ${t.sale} → ${t.a} ${t.llega}${t.escalas?' ('+t.escalas+')':''}`));if(Q.vuelo.incluye.length)o.push('Incluye: '+Q.vuelo.incluye.join(', '));if(Q.vuelo.precio!=null)o.push(`*Precio del vuelo: ${money(Q.vuelo.precio,Q.vuelo.moneda)} ${Q.vuelo.moneda}*`)}
  Q.opciones.forEach(x=>{o.push('',`🏨 *${x.nombre}: ${x.hotel}*`);
   o.push([x.zona,x.habitacion,x.plan].filter(Boolean).join(' · '));
   o.push([x.entrada&&fd(x.entrada)+' – '+fd(x.salida),x.noches&&x.noches+' noches',x.ocupacion].filter(Boolean).join(' · '));
