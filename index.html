@@ -584,7 +584,7 @@ async function cloudPush(items){
  try{const r=await fetch(A.nubeUrl,{method:'POST',body:JSON.stringify({clave:A.nubeClave,items:items.map(pack)})});const j=await r.json();
   if(!j.ok)throw new Error(j.error==='clave'?'La clave no coincide con la de tu Hoja.':'error');
   nubeSt('Guardado en la nube a las '+new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}))}
- catch(e){nubeSt('No se pudo guardar en la nube. '+(e.message&&e.message!=='error'&&!/fetch/i.test(e.message)?e.message:'Revisa tu conexión; queda guardado en esta computadora.'),true)}
+ catch(e){if(!navigator.onLine){nubeSt('Sin conexión: se guardó en este dispositivo y se subirá a la nube al volver el internet.',true);return}nubeSt('No se pudo guardar en la nube. '+(e.message&&e.message!=='error'&&!/fetch/i.test(e.message)?e.message:'Revisa tu conexión; queda guardado en esta computadora.'),true)}
 }
 const dels=()=>LS.get('cot2-del')||{};
 function mergeItems(remote){
@@ -605,7 +605,7 @@ async function cloudPull(force){
   Object.entries(dels()).forEach(([id,u])=>{if(!rdel.has(id)||u>rmap.get(id))send.push({id,upd:u,borrado:true})});
   if(send.length)await cloudPush(send);
   nubeSt(`Nube conectada · ${hist().length} cotizaciones${n?` (${n} nuevas de otros dispositivos)`:''}`);}
- catch(e){nubeSt('No se pudo leer la nube. '+(e.message&&e.message!=='error'&&!/fetch/i.test(e.message)?e.message:'Revisa la dirección y tu conexión.'),true)}
+ catch(e){if(!navigator.onLine){nubeSt('Sin conexión: se guardó en este dispositivo y se subirá a la nube al volver el internet.',true);return}nubeSt('No se pudo leer la nube. '+(e.message&&e.message!=='error'&&!/fetch/i.test(e.message)?e.message:'Revisa la dirección y tu conexión.'),true)}
 }
 let pushT;function cloudSoon(){if(!cloudOn()||!curId)return;clearTimeout(pushT);pushT=setTimeout(()=>{const x=hist().find(r=>r.id===curId);if(x)cloudPush([x])},2500)}
 $('nubeGo').onclick=()=>{if(inClaude){nubeSt('La nube funciona en el archivo descargado, no dentro de Claude.',true);return}if(!cloudOn()){nubeSt('Falta la dirección (debe empezar con https://script.google.com/) o la clave.',true);return}nubeSt('Conectando…');cloudPull(true)};
@@ -682,6 +682,15 @@ else{Q=norm(EXAMPLE);meta={folio:'COT-EJEMPLO',fecha:iso(new Date()),vig:3};$('r
 buildSheet();sheetEvents();fillHist();render();paintSheet();
 if(inClaude)$('nubeHelp').textContent='La nube de Google Drive funciona en el archivo descargado (Cotizador Starviajando.html). Aquí puedes usar Exportar e Importar respaldo.';
 else if(cloudOn())cloudPull(true);
+if(!inClaude){
+ if(location.protocol==='https:'||location.hostname==='localhost'){
+  [['link','manifest','manifest.webmanifest'],['link','apple-touch-icon','icon-192.png']].forEach(([t,r,h])=>{const e=document.createElement(t);e.rel=r;e.href=h;document.head.appendChild(e)});
+  const tc=document.createElement('meta');tc.name='theme-color';tc.content='#2121a6';document.head.appendChild(tc);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ }
+ addEventListener('online',()=>{if(cloudOn()){nubeSt('Conexión recuperada, sincronizando…');cloudPull(true)}});
+ addEventListener('offline',()=>{if(cloudOn())nubeSt('Sin conexión: lo que hagas se guarda aquí y se sube al volver el internet.',true)});
+}
 }
 </script>
 </body>
