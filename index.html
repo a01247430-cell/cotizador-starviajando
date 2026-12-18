@@ -38,6 +38,7 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:12px;
 details summary{font-weight:600;cursor:pointer;min-height:32px;display:flex;align-items:center}
 details .g{display:grid;gap:10px;padding:8px 0 4px}
 .scroll{overflow-x:auto}
+.tbnote{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4e0,#3a2a10);color:light-dark(#7a4b00,#ffd28a);font-size:14px}
 .hrow{display:flex;gap:8px;align-items:flex-end}.hrow label{flex:1}#bDel.warn{background:#d23c2a;border-color:#d23c2a;color:#fff}
 #toast button{background:none;border:0;color:#5fd0ff;font-weight:700;margin-left:12px;min-height:32px;cursor:pointer}
 .fxbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}.fxbar b{min-width:44px;text-align:center;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 6px;font-size:14px}
@@ -140,6 +141,7 @@ ul.inc li::before{content:"✓ ";color:#0f9fe0;font-weight:700}ul.inc li.no::bef
       <p class="note" style="margin:6px 0 10px">Escribe números o fórmulas que empiecen con «=». Por ejemplo: =B2+C2, =SUMA(B2:B5), =B2*15%, =PROMEDIO(B2:B4), =REDONDEAR(D6/3,0).</p>
       <div class="fxbar"><b id="fxRef">B2</b><input id="fxIn" aria-label="Fórmula de la celda" spellcheck="false" autocomplete="off"></div>
       <div id="sheet" class="scroll"></div>
+      <div id="tbNote" class="tbnote" hidden><span id="tbNoteT"></span><div class="tbacts" style="margin-top:8px"><button class="btn sm" id="tbSave" type="button">Guardar cambios en esta cotización</button><button class="btn sm" id="tbUndo" type="button">Volver a los números guardados</button></div></div>
       <div class="tbacts"><select id="fxTo" aria-label="Dónde poner el resultado"></select><button class="btn" id="fxSend" type="button">Pasar a la cotización</button></div>
       <div class="tbacts"><button class="btn sm" id="tbReset" type="button">Volver a la plantilla</button><button class="btn sm" id="tbClear" type="button">Vaciar</button></div>
     </details>
@@ -578,7 +580,10 @@ function buildSheet(){
  for(let r=1;r<=ROWS;r++){h+=`<tr><th>${r}</th>`+COLS.map(c=>`<td><input id="c-${c}${r}" data-c="${c}${r}" autocomplete="off" spellcheck="false" aria-label="${c}${r}"></td>`).join('')+'</tr>'}
  $('sheet').innerHTML=h+'</tbody></table>';
 }
-function paintSheet(){
+function savedTB(){const x=curId&&hist().find(r=>r.id===curId);return x?(x.TB&&x.TB.c?x.TB:{c:{...TB_TPL}}):null}
+function tbNote(){const sv=savedTB(),n=$('tbNote');if(!n)return;const dirty=!tbLive&&!!sv&&JSON.stringify(sv.c)!==JSON.stringify(TB.c);n.hidden=!dirty;
+ if(dirty)$('tbNoteT').textContent=`Cambiaste el tabulador. ${meta.folio} conserva los números con los que se guardó; estos cambios no se guardan en ella a menos que lo pidas. Si generas una cotización nueva, se van con la nueva.`}
+function paintSheet(){setTimeout(tbNote);
  document.querySelectorAll('#sheet input').forEach(inp=>{const ref=inp.dataset.c;if(document.activeElement===inp)return;
   const raw=TB.c[ref]||'';const v=cellVal(ref);inp.value=showCell(ref);
   inp.classList.toggle('num',typeof v==='number');inp.classList.toggle('fx',raw.startsWith?.('=')&&true);inp.classList.toggle('err',!!(v&&v.err));
@@ -610,6 +615,8 @@ function sheetEvents(){
 function fillTargets(){const s=$('fxTo');if(!s)return;const old=s.value;s.innerHTML=(Q&&Q.opciones.length?Q.opciones.map((o,i)=>`<option value="${i}.precio">Precio · ${esc(o.nombre)}</option><option value="${i}.apartado">Apartado · ${esc(o.nombre)}</option>`).join(''):'<option value="">Genera primero una cotización</option>');if([...s.options].some(o=>o.value===old))s.value=old}
 
 /* ---------- Historial ---------- */
+$('tbSave').onclick=()=>{const l=hist(),i=l.findIndex(x=>x.id===curId);if(i<0)return;l[i].TB=JSON.parse(JSON.stringify(TB));l[i].upd=Date.now();LS.set('cot2-hist',l);cloudPush([l[i]]);tbNote();toast(`Tabulador guardado en ${meta.folio}`)};
+$('tbUndo').onclick=()=>{const sv=savedTB();if(!sv)return;TB=JSON.parse(JSON.stringify(sv));paintSheet();saveCur();toast('Números guardados restaurados')};
 let curId=null;
 function hist(){return LS.get('cot2-hist')||[]}
 /* ---------- Nube (Google Drive vía Apps Script) ---------- */
@@ -654,10 +661,11 @@ $('bExp').onclick=async()=>{const data=JSON.stringify({app:'cotizador-starviajan
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Respaldo descargado')};
 $('bImp').onclick=()=>$('fImp').click();
 $('fImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const n=mergeItems(Array.isArray(j.items)?j.items:[]);toast(`${n} cotizaciones importadas`);cloudPull(true)}catch(_){toast('Ese archivo no es un respaldo válido')}e.target.value=''};
-function addHist(raw){{const pv=hist().find(x=>x.id===curId);if(pv&&JSON.stringify(pv.TB)===JSON.stringify(TB)){TB={c:{...TB_TPL}};paintSheet()}}curId=Math.random().toString(36).slice(2,9);const l=hist();l.unshift({id:curId,at:Date.now(),upd:Date.now(),raw,Q,meta,TB});LS.set('cot2-hist',l.slice(0,300));fillHist();cloudPush([l[0]])}
-function saveCur(){LS.set('cot2-cur',{Q,meta,raw:$('raw').value,id:curId,TB});if(!curId)return;const l=hist(),i=l.findIndex(x=>x.id===curId);if(i>=0){l[i].Q=Q;l[i].meta=meta;l[i].TB=TB;l[i].raw=$('raw').value;l[i].upd=Date.now();LS.set('cot2-hist',l);cloudSoon()}}
+function addHist(raw){{const pv=hist().find(x=>x.id===curId);if(pv&&JSON.stringify((pv.TB||{}).c)===JSON.stringify(TB.c)){TB={c:{...TB_TPL}};paintSheet()}}curId=Math.random().toString(36).slice(2,9);const l=hist();l.unshift({id:curId,at:Date.now(),upd:Date.now(),raw,Q,meta,TB:JSON.parse(JSON.stringify(TB))});tbLive=true;LS.set('cot2-hist',l.slice(0,300));fillHist();cloudPush([l[0]])}
+let tbLive=false;
+function saveCur(){LS.set('cot2-cur',{Q,meta,raw:$('raw').value,id:curId,TB,tbLive});if(!curId)return;const l=hist(),i=l.findIndex(x=>x.id===curId);if(i>=0){l[i].Q=Q;l[i].meta=meta;if(tbLive)l[i].TB=JSON.parse(JSON.stringify(TB));l[i].raw=$('raw').value;l[i].upd=Date.now();LS.set('cot2-hist',l);cloudSoon()}}
 function fillHist(){setTimeout(delState);$('hist').innerHTML='<option value="">Elegir…</option>'+hist().map(x=>`<option value="${esc(x.id)}">${esc(x.meta.folio)} · ${esc(x.Q.cliente||x.Q.destino||'')}</option>`).join('')}
-$('hist').onchange=e=>{const x=hist().find(r=>r.id===e.target.value);if(!x)return;curId=x.id;Q=x.Q;meta=x.meta;TB=x.TB&&x.TB.c?x.TB:{c:{...TB_TPL}};paintSheet();$('raw').value=x.raw;$('cli').value=Q.cliente||'';$('vig').value=meta.vig;render();saveCur();delState();e.target.value=''};
+$('hist').onchange=e=>{const x=hist().find(r=>r.id===e.target.value);if(!x)return;curId=x.id;tbLive=false;Q=x.Q;meta=x.meta;TB=JSON.parse(JSON.stringify(x.TB&&x.TB.c?x.TB:{c:{...TB_TPL}}));paintSheet();$('raw').value=x.raw;$('cli').value=Q.cliente||'';$('vig').value=meta.vig;render();saveCur();delState();e.target.value=''};
 $('raw').addEventListener('input',()=>saveCur());
 
 /* ---------- WhatsApp ---------- */
@@ -715,6 +723,7 @@ $('bPdf').onclick=async()=>{
 /* ---------- Arranque ---------- */
 const cur=LS.get('cot2-cur');
 if(cur&&cur.TB&&cur.TB.c)TB=cur.TB;
+if(cur)tbLive=!!cur.tbLive;
 if(cur&&cur.Q){Q=norm(cur.Q);meta=cur.meta;curId=cur.id;$('raw').value=cur.raw||'';$('cli').value=Q.cliente||'';$('vig').value=meta.vig||3}
 else{Q=norm(EXAMPLE);meta={folio:'COT-EJEMPLO',fecha:iso(new Date()),vig:3};$('raw').value=EXAMPLE_TEXT;status('Ejemplo cargado con tu texto de Puerto Vallarta. Pega otro y pulsa «Generar».')}
 buildSheet();sheetEvents();fillHist();render();paintSheet();
