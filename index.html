@@ -39,7 +39,7 @@ details summary{font-weight:600;cursor:pointer;min-height:32px;display:flex;alig
 details .g{display:grid;gap:10px;padding:8px 0 4px}
 .scroll{overflow-x:auto}
 .tbnote{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4e0,#3a2a10);color:light-dark(#7a4b00,#ffd28a);font-size:14px}
-.hrow{display:flex;gap:8px;align-items:flex-end}.hrow label{flex:1}#bDel.warn{background:#d23c2a;border-color:#d23c2a;color:#fff}
+.hrow{display:flex;gap:8px;align-items:flex-end}.hrow label{flex:1}#bDel.warn,#mdGo.warn{background:#d23c2a;border-color:#d23c2a;color:#fff}#multiDel{border:1px solid #dfe3f0;border-radius:10px;padding:8px;margin-top:6px;background:#fff}#mdList{max-height:220px;overflow:auto;margin:6px 0}#mdOpen{display:block;margin:4px 0 0 auto}#mdList label{display:flex!important;flex-direction:row!important;justify-content:flex-start;text-align:left;color:#1d2340;gap:8px;align-items:center;margin:0;font-weight:400;padding:4px 2px;font-size:13px;cursor:pointer}#mdList input{width:16px!important;height:16px;margin:0!important;flex:none;padding:0}.mdrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.linkb{background:none;border:0;color:#2121a6;cursor:pointer;font-size:12px;padding:2px 0;text-decoration:underline}
 #toast button{background:none;border:0;color:#5fd0ff;font-weight:700;margin-left:12px;min-height:32px;cursor:pointer}
 .fxbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}.fxbar b{min-width:44px;text-align:center;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 6px;font-size:14px}
 .fxbar input{font-family:ui-monospace,Menlo,monospace;font-size:15px}
@@ -146,6 +146,8 @@ ul.inc li::before{content:"✓ ";color:#0f9fe0;font-weight:700}ul.inc li.no::bef
       <div class="tbacts"><button class="btn sm" id="tbReset" type="button">Volver a la plantilla</button><button class="btn sm" id="tbClear" type="button">Vaciar</button></div>
     </details>
     <div class="hrow"><label>Cotizaciones recientes<select id="hist"><option value="">Elegir…</option></select></label><button class="btn" id="bDel" type="button" disabled title="Borrar la cotización abierta">Borrar</button></div>
+    <button class="linkb" id="mdOpen" type="button">Borrar varias…</button>
+    <div id="multiDel" hidden><div class="mdrow"><b style="font-size:13px">Marca las cotizaciones a borrar</b><button class="linkb" id="mdAll" type="button">Seleccionar todas</button></div><div id="mdList"></div><div class="mdrow"><button class="btn" id="mdGo" type="button" disabled>Borrar seleccionadas</button><button class="btn" id="mdCancel" type="button">Cancelar</button></div></div>
     <p class="note" id="nubeSt"></p>
     <details><summary>Datos de la agencia</summary><div class="g">
       <label>Asesor<input id="a-adv" data-a="adv"></label>
@@ -727,6 +729,22 @@ $('bDel').onclick=()=>{
  cloudPush([{id:it.id,upd:u,borrado:true,folio:it.meta&&it.meta.folio,cliente:it.Q&&it.Q.cliente,destino:it.Q&&it.Q.destino}]);
  curId=null;saveCur();fillHist();delState();
  toast(`Cotización ${it.meta&&it.meta.folio||''} borrada`,()=>{const L2=hist();it.upd=Date.now();L2.unshift(it);LS.set('cot2-hist',L2);const D2=dels();delete D2[it.id];LS.set('cot2-del',D2);curId=it.id;saveCur();fillHist();delState();cloudPush([it]);toast('Cotización recuperada')});
+};
+let mdArm=0;
+function mdPaint(){$('mdList').innerHTML=hist().map(x=>`<label><input type="checkbox" value="${esc(x.id)}">${esc(x.meta.folio)} · ${esc(x.Q.cliente||x.Q.destino||'')}</label>`).join('')||'<p class="note">No hay cotizaciones guardadas.</p>';mdUpd()}
+function mdSel(){return [...$('mdList').querySelectorAll('input:checked')].map(i=>i.value)}
+function mdUpd(){const n=mdSel().length,b=$('mdGo');mdArm=0;b.classList.remove('warn');b.disabled=!n;b.textContent=n?`Borrar seleccionadas (${n})`:'Borrar seleccionadas';const all=$('mdList').querySelectorAll('input');$('mdAll').textContent=all.length&&n===all.length?'Quitar selección':'Seleccionar todas'}
+$('mdOpen').onclick=()=>{const d=$('multiDel');d.hidden=!d.hidden;if(!d.hidden)mdPaint()};
+$('mdCancel').onclick=()=>{$('multiDel').hidden=true};
+$('mdList').onchange=mdUpd;
+$('mdAll').onclick=()=>{const all=[...$('mdList').querySelectorAll('input')];const on=!all.every(i=>i.checked);all.forEach(i=>i.checked=on);mdUpd()};
+$('mdGo').onclick=()=>{const ids=mdSel();if(!ids.length)return;const b=$('mdGo');
+ if(!mdArm||Date.now()-mdArm>5000){mdArm=Date.now();b.textContent=`¿Borrar ${ids.length}? Toca otra vez`;b.classList.add('warn');return}
+ const set=new Set(ids),l=hist(),gone=l.filter(x=>set.has(x.id)),keep=l.filter(x=>!set.has(x.id));LS.set('cot2-hist',keep);
+ const u=Date.now(),D=dels();gone.forEach(it=>D[it.id]=u);LS.set('cot2-del',D);
+ cloudPush(gone.map(it=>({id:it.id,upd:u,borrado:true,folio:it.meta&&it.meta.folio,cliente:it.Q&&it.Q.cliente,destino:it.Q&&it.Q.destino})));
+ if(set.has(curId)){curId=null;saveCur()}fillHist();delState();$('multiDel').hidden=true;
+ toast((gone.length===1?'1 cotización borrada':gone.length+' cotizaciones borradas'),()=>{const L2=hist(),D2=dels(),t=Date.now();gone.forEach(it=>{it.upd=t;L2.push(it);delete D2[it.id]});L2.sort((a,b)=>(b.upd||b.at)-(a.upd||a.at));LS.set('cot2-hist',L2);LS.set('cot2-del',D2);fillHist();delState();cloudPush(gone);toast('Cotizaciones recuperadas')});
 };
 $('bCopy').onclick=async()=>{
  if(!Q)return;const o=[];
